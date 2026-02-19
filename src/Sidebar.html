@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="https://ssl.gstatic.com/docs/script/css/add-ons1.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Google Sans', Arial, sans-serif; padding: 12px; background: #f8f9fa; color: #333; }
+
+    /* Header */
+    .header { text-align: center; padding: 12px 0; margin-bottom: 12px; }
+    .header h1 { font-size: 18px; color: #1a73e8; margin: 0; }
+    .header p { font-size: 11px; color: #666; margin-top: 4px; }
+
+    /* Stats Bar */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+    .stat { background: #fff; border-radius: 8px; padding: 10px 6px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .stat-num { font-size: 20px; font-weight: bold; color: #1a73e8; }
+    .stat-label { font-size: 10px; color: #666; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs { display: flex; border-bottom: 2px solid #e0e0e0; margin-bottom: 12px; }
+    .tab { flex: 1; padding: 8px 4px; text-align: center; cursor: pointer; font-size: 12px; font-weight: 500; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+    .tab:hover { color: #1a73e8; }
+    .tab.active { color: #1a73e8; border-bottom-color: #1a73e8; }
+
+    /* Tab Content */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Form Elements */
+    label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 4px; color: #444; margin-top: 10px; }
+    label:first-child { margin-top: 0; }
+    input, select, textarea {
+      width: 100%; padding: 8px; border: 1px solid #dadce0; border-radius: 6px;
+      font-size: 13px; background: #fff; transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #1a73e8; outline: none; }
+    textarea { height: 120px; resize: vertical; }
+
+    /* Buttons */
+    .btn { width: 100%; padding: 10px; border: none; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; margin-top: 12px; transition: all 0.2s; }
+    .btn-primary { background: #1a73e8; color: #fff; }
+    .btn-primary:hover { background: #1557b0; }
+    .btn-secondary { background: #e8f0fe; color: #1a73e8; }
+    .btn-secondary:hover { background: #d2e3fc; }
+    .btn-success { background: #34a853; color: #fff; }
+    .btn-success:hover { background: #2d8e47; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Feedback */
+    .feedback { padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 12px; display: none; }
+    .feedback.ok { display: block; background: #e8f5e9; color: #2e7d32; }
+    .feedback.err { display: block; background: #fce4ec; color: #c62828; }
+    .feedback.info { display: block; background: #e3f2fd; color: #1565c0; }
+
+    /* Loading */
+    .loading { display: none; text-align: center; padding: 12px; font-size: 12px; color: #666; }
+    .loading.on { display: block; }
+    .loading::before { content: '⏳ '; }
+
+    /* Quick Actions */
+    .actions { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e0e0e0; }
+    .actions h3 { font-size: 12px; color: #666; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🚀 JobPilot AI</h1>
+    <p>AI-Powered Job Search Automation</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="stat-num" id="st-total">-</div><div class="stat-label">Total</div></div>
+    <div class="stat"><div class="stat-num" id="st-matched">-</div><div class="stat-label">Matched</div></div>
+    <div class="stat"><div class="stat-num" id="st-drafted">-</div><div class="stat-label">Drafted</div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('search')">🔍 Search</div>
+    <div class="tab" onclick="switchTab('add')">➕ Add</div>
+    <div class="tab" onclick="switchTab('bulk')">📋 Bulk</div>
+  </div>
+
+  <!-- Search Tab -->
+  <div id="tab-search" class="tab-content active">
+    <label>Job Title / Keywords</label>
+    <input type="text" id="s-query" placeholder="Full Stack Developer React">
+    <label>Location</label>
+    <input type="text" id="s-location" placeholder="Remote, Bangalore">
+    <label>Job Board</label>
+    <select id="s-board"></select>
+    <button class="btn btn-primary" id="s-btn" onclick="doSearch()">🔍 Search Jobs</button>
+    <div class="loading" id="s-loading">Searching for jobs...</div>
+    <div class="feedback" id="s-feedback"></div>
+  </div>
+
+  <!-- Add Tab -->
+  <div id="tab-add" class="tab-content">
+    <label>Job URL</label>
+    <input type="url" id="a-url" placeholder="https://linkedin.com/jobs/...">
+    <button class="btn btn-primary" id="a-btn-url" onclick="doAddURL()">🔗 Extract & Add</button>
+    <div style="text-align:center;padding:8px;color:#999;font-size:11px">— or add manually —</div>
+    <label>Job Title</label>
+    <input type="text" id="a-title" placeholder="Senior Frontend Developer">
+    <label>Company</label>
+    <input type="text" id="a-company" placeholder="Google">
+    <label>Location</label>
+    <input type="text" id="a-location" placeholder="Bangalore">
+    <label>Description</label>
+    <textarea id="a-desc" placeholder="Job description..." style="height:80px"></textarea>
+    <button class="btn btn-secondary" onclick="doAddManual()">➕ Add Job</button>
+    <div class="loading" id="a-loading">Processing...</div>
+    <div class="feedback" id="a-feedback"></div>
+  </div>
+
+  <!-- Bulk Tab -->
+  <div id="tab-bulk" class="tab-content">
+    <label>Paste multiple job listings</label>
+    <textarea id="b-text" placeholder="Paste job listings here. Can be from emails, job boards, or any text. AI will parse them automatically." style="height:180px"></textarea>
+    <button class="btn btn-primary" id="b-btn" onclick="doBulk()">🤖 Parse & Import</button>
+    <div class="loading" id="b-loading">AI is parsing job listings...</div>
+    <div class="feedback" id="b-feedback"></div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="actions">
+    <h3>⚡ Quick Actions</h3>
+    <button class="btn btn-success" onclick="doPipeline()">🚀 Run Full Pipeline</button>
+    <button class="btn btn-secondary" onclick="doResumeSearch()">🔍 Search from Resume</button>
+  </div>
+
+  <script>
+    // Tab switching
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(function(t,i) {
+        t.classList.toggle('active', ['search','add','bulk'][i] === name);
+      });
+      document.querySelectorAll('.tab-content').forEach(function(tc) { tc.classList.remove('active'); });
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    // Feedback helper
+    function fb(id, msg, type) {
+      var el = document.getElementById(id);
+      el.className = 'feedback ' + type;
+      el.innerHTML = msg;
+    }
+    function loading(id, on) { document.getElementById(id).classList.toggle('on', on); }
+
+    // Search
+    function doSearch() {
+      var params = {
+        query: document.getElementById('s-query').value,
+        board: document.getElementById('s-board').value,
+        location: document.getElementById('s-location').value,
+        maxResults: 20
+      };
+      if (!params.query) { alert('Enter a search query'); return; }
+      loading('s-loading', true);
+      document.getElementById('s-btn').disabled = true;
+      google.script.run
+        .withSuccessHandler(function(r) {
+          loading('s-loading', false);
+          document.getElementById('s-btn').disabled = false;
+          fb('s-feedback', '✅ Found ' + r.total + ' results, added ' + r.added + ' new jobs.', 'ok');
+          refreshStats();
+        })
+        .withFailureHandler(function(e) {
+          loading('s-loading', false);
+          document.getElementById('s-btn').disabled = false;
+          fb('s-feedback', '❌ ' + e.message, 'err');
+        })
+        .sidebarSearchJobs(params);
+    }
+
+    // Add from URL
+    function doAddURL() {
+      var url = document.getElementById('a-url').value.trim();
+      if (!url) { alert('Enter a URL'); return; }
+      loading('a-loading', true);
+      document.getElementById('a-btn-url').disabled = true;
+      google.script.run
+        .withSuccessHandler(function(r) {
+          loading('a-loading', false);
+          document.getElementById('a-btn-url').disabled = false;
+          if (r) fb('a-feedback', '✅ Added: ' + r.title + ' at ' + r.company, 'ok');
+          else fb('a-feedback', '⚠️ This URL already exists.', 'info');
+          refreshStats();
+        })
+        .withFailureHandler(function(e) {
+          loading('a-loading', false);
+          document.getElementById('a-btn-url').disabled = false;
+          fb('a-feedback', '❌ ' + e.message, 'err');
+        })
+        .addJobFromURL(url);
+    }
+
+    // Add manually
+    function doAddManual() {
+      var data = {
+        title: document.getElementById('a-title').value,
+        company: document.getElementById('a-company').value,
+        location: document.getElementById('a-location').value,
+        description: document.getElementById('a-desc').value
+      };
+      if (!data.title) { alert('Enter a job title'); return; }
+      google.script.run
+        .withSuccessHandler(function() {
+          fb('a-feedback', '✅ Job added!', 'ok');
+          document.getElementById('a-title').value = '';
+          document.getElementById('a-company').value = '';
+          document.getElementById('a-location').value = '';
+          document.getElementById('a-desc').value = '';
+          refreshStats();
+        })
+        .withFailureHandler(function(e) { fb('a-feedback', '❌ ' + e.message, 'err'); })
+        .sidebarAddJob(data);
+    }
+
+    // Bulk import
+    function doBulk() {
+      var text = document.getElementById('b-text').value;
+      if (!text || text.length < 50) { alert('Paste some job listings (at least 50 chars)'); return; }
+      loading('b-loading', true);
+      document.getElementById('b-btn').disabled = true;
+      google.script.run
+        .withSuccessHandler(function(r) {
+          loading('b-loading', false);
+          document.getElementById('b-btn').disabled = false;
+          fb('b-feedback', '✅ Parsed ' + r.jobs.length + ' jobs, added ' + r.added + ' new.', 'ok');
+          refreshStats();
+        })
+        .withFailureHandler(function(e) {
+          loading('b-loading', false);
+          document.getElementById('b-btn').disabled = false;
+          fb('b-feedback', '❌ ' + e.message, 'err');
+        })
+        .sidebarBulkImport(text);
+    }
+
+    // Full pipeline
+    function doPipeline() {
+      if (!confirm('Run full pipeline?\n\n1. Match all new jobs\n2. Draft emails\n3. Create Gmail drafts\n\nThis may take several minutes.')) return;
+      google.script.run
+        .withSuccessHandler(function() { refreshStats(); })
+        .withFailureHandler(function(e) { alert('Pipeline error: ' + e.message); })
+        .runFullPipeline();
+    }
+
+    // Resume-based search
+    function doResumeSearch() {
+      var board = document.getElementById('s-board').value || 'all';
+      loading('s-loading', true);
+      google.script.run
+        .withSuccessHandler(function(r) {
+          loading('s-loading', false);
+          switchTab('search');
+          fb('s-feedback', '✅ Resume search: ' + r.total + ' found, ' + r.added + ' added.', 'ok');
+          refreshStats();
+        })
+        .withFailureHandler(function(e) {
+          loading('s-loading', false);
+          fb('s-feedback', '❌ ' + e.message, 'err');
+        })
+        .searchJobsFromResume(board);
+    }
+
+    // Refresh stats
+    function refreshStats() {
+      google.script.run.withSuccessHandler(function(s) {
+        document.getElementById('st-total').textContent = s.total;
+        document.getElementById('st-matched').textContent = s.matched;
+        document.getElementById('st-drafted').textContent = s.drafted;
+      }).getSidebarStats();
+    }
+
+    // Load job boards
+    function loadBoards() {
+      google.script.run.withSuccessHandler(function(boards) {
+        var sel = document.getElementById('s-board');
+        boards.forEach(function(b) {
+          var opt = document.createElement('option');
+          opt.value = b.key;
+          opt.textContent = b.name;
+          sel.appendChild(opt);
+        });
+      }).getAvailableBoards();
+    }
+
+    // Init
+    loadBoards();
+    refreshStats();
+  </script>
+</body>
+</html>

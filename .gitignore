@@ -1,0 +1,20 @@
+# Credentials
+.clasp.json
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Node modules (if using CLASP)
+node_modules/
+
+# Logs
+*.log
